@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Practical Mission</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #87CEEB; }
+        #hud { position: absolute; top: 10px; left: 10px; color: white; font-family: sans-serif; font-size: 20px; font-weight: bold; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 8px; }
+        #back-btn { position: absolute; top: 10px; right: 10px; padding: 10px 20px; background: #e74c3c; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div id="hud">Speed: <span id="speed">0</span> km/h | Gear: <span id="gear">D</span></div>
+    <button id="back-btn" onclick="window.location.href='Mumbai Traffic.html'">Exit Practical</button>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Practical Driving Simulation Code
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB);
+        scene.fog = new THREE.Fog(0x87CEEB, 10, 500);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
+
+        // Lighting
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
+        hemiLight.position.set(0, 200, 0);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(100, 200, 50);
+        dirLight.castShadow = true;
+        dirLight.shadow.camera.top = 100;
+        dirLight.shadow.camera.bottom = -100;
+        dirLight.shadow.camera.left = -100;
+        dirLight.shadow.camera.right = 100;
+        scene.add(dirLight);
+
+        // Ground
+        const groundGeo = new THREE.PlaneGeometry(1000, 1000);
+        const groundMat = new THREE.MeshLambertMaterial({ color: 0x555555 });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Basic Car
+        const carGroup = new THREE.Group();
+        const chassisGeo = new THREE.BoxGeometry(2, 1, 4);
+        const chassisMat = new THREE.MeshStandardMaterial({ color: 0xe74c3c });
+        const chassis = new THREE.Mesh(chassisGeo, chassisMat);
+        chassis.position.y = 1;
+        chassis.castShadow = true;
+        carGroup.add(chassis);
+        scene.add(carGroup);
+
+        camera.position.set(0, 3, 7);
+        carGroup.add(camera);
+
+        // Controls
+        const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false, w: false, a: false, s: false, d: false };
+        window.addEventListener('keydown', e => { if (keys.hasOwnProperty(e.key)) keys[e.key] = true; });
+        window.addEventListener('keyup', e => { if (keys.hasOwnProperty(e.key)) keys[e.key] = false; });
+
+        let speed = 0;
+        const maxSpeed = 0.5;
+        const acceleration = 0.01;
+        const friction = 0.005;
+        const turnSpeed = 0.03;
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Driving Physics
+            if (keys.ArrowUp || keys.w) speed += acceleration;
+            else if (keys.ArrowDown || keys.s) speed -= acceleration;
+            else {
+                if (speed > 0) speed -= friction;
+                if (speed < 0) speed += friction;
+            }
+
+            if (Math.abs(speed) < friction) speed = 0;
+            if (speed > maxSpeed) speed = maxSpeed;
+            if (speed < -maxSpeed / 2) speed = -maxSpeed / 2; // reverse
+
+            if (speed !== 0) {
+                const turn = (keys.ArrowLeft || keys.a ? turnSpeed : 0) - (keys.ArrowRight || keys.d ? turnSpeed : 0);
+                carGroup.rotation.y += turn * (speed / maxSpeed);
+            }
+
+            carGroup.translateZ(-speed);
+
+            document.getElementById('speed').textContent = Math.abs(Math.round(speed * 200));
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
